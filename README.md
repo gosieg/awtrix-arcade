@@ -1,13 +1,18 @@
 # AWTRIX 52×16 Puzzle Arcade
 
-A 5-in-1 puzzle arcade for **AWTRIX NG** (Ulanzi TC002 52×16 & TC001 32×8) with an on-device **Berry script** ([`berry/awtrix_arcade.be`](berry/awtrix_arcade.be)), an optional Python MQTT host, and a **[live interactive web preview](https://gosieg.github.io/awtrix-arcade/)**.
+A 5-in-1 puzzle arcade for **AWTRIX NG** (Ulanzi TC002 52×16 & TC001 32×8) with an on-device **Berry script** ([`berry/awtrix_arcade.be`](berry/awtrix_arcade.be)) and an optional Python MQTT host.
+
+**[Play the Live Interactive Web Preview →](https://gosieg.github.io/awtrix-arcade/)**
 
 ### Games Included
-1. **Simon** (4-pad D-pad mode + 3-button top-of-clock mode)
-2. **Sideways Tetris** (40×16 well, right-to-left gravity, 3-button mode)
-3. **Puzzle Snake** (Auto-moving 36×16 maze levels)
-4. **Mastermind** (Left active panel + 8-guess history + 3-button mode)
-5. **Binary Lockpick** (8-bit target/current + padlock panel + 3-button mode)
+
+| Game | Preview | Controls |
+| :--- | :---: | :--- |
+| **Simon** | ![Simon](docs/assets/simon.gif) | 4-pad D-Pad or 3-button clock mode (`<`, `O`, `>`) |
+| **Sideways Tetris** | ![Sideways Tetris](docs/assets/tetris.gif) | `Up`/`Down` steer, `A`/`O` rotate, `Left` drop, `B` slam |
+| **Puzzle Snake** | ![Puzzle Snake](docs/assets/snake.gif) | Auto-moving 36×16 maze; D-Pad to steer |
+| **Mastermind** | ![Mastermind](docs/assets/mastermind.gif) | `Up`/`Down` slot, `L`/`R` color, `A` submit (also 3-button) |
+| **Binary Lockpick** | ![Binary Lockpick](docs/assets/lockpick.gif) | `L`/`R` rotate, `Up` XOR, `Down`/`O` invert, `A`/`>` flip bit 0 |
 
 ## On-Device AWTRIX NG Install (Recommended)
 
