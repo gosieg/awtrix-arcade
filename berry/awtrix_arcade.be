@@ -17,6 +17,15 @@ class AwtrixArcade
     var mm_colors
     var tetro_colors
 
+    # --- High Score state ---
+    var hs_list       # list of 5 maps: {"name": "---", "score": 0}
+    var hs_active     # bool: entering initials
+    var hs_game       # 0..4
+    var hs_score
+    var hs_chars      # [0..25, 0..25, 0..25]
+    var hs_slot       # 0..2
+    var hs_alpha
+
     # --- Simon state ---
     var simon_seq
     var simon_idx
@@ -92,6 +101,88 @@ class AwtrixArcade
         self.snk_init(0)
         self.mm_init()
         self.lp_init()
+        self.hs_init()
+    end
+
+    def hs_init()
+        self.hs_alpha = "ABCDEFGHIJKLMNOPQRSTUVWXYZ"
+        self.hs_active = false
+        self.hs_game = 0
+        self.hs_score = 0
+        self.hs_chars = [0, 0, 0]
+        self.hs_slot = 0
+        self.hs_list = []
+        for i : 0..4
+            var saved = nil
+            try saved = store.get("hs_" + str(i), nil) except .. end
+            if saved != nil && saved.contains("name") && saved.contains("score")
+                self.hs_list.push(saved)
+            else
+                self.hs_list.push({"name": "---", "score": 0})
+            end
+        end
+    end
+
+    def hs_check(g_idx, score)
+        if score <= 0 return false end
+        var cur = self.hs_list[g_idx]["score"]
+        # Games 3 (Mastermind) & 4 (Lockpick): lower is better
+        var is_best = (g_idx == 3 || g_idx == 4) ? (cur == 0 || score < cur) : (score > cur)
+        if !is_best return false end
+        self.hs_active = true
+        self.hs_game = g_idx
+        self.hs_score = score
+        self.hs_slot = 0
+        self.play_tone("hi:d=8,o=5,b=240:c,e,g,c6")
+        return true
+    end
+
+    def hs_save()
+        var name = self.hs_alpha[self.hs_chars[0]] + self.hs_alpha[self.hs_chars[1]] + self.hs_alpha[self.hs_chars[2]]
+        var entry = {"name": name, "score": self.hs_score}
+        self.hs_list[self.hs_game] = entry
+        try store.set("hs_" + str(self.hs_game), entry) except .. end
+        self.hs_active = false
+        self.play_tone("sv:d=8,o=5,b=220:g,c6")
+    end
+
+    def hs_input(act)
+        if act == "B"
+            self.hs_active = false
+            return
+        elif act == "UP" || act == "BTN_RIGHT"
+            self.hs_chars[self.hs_slot] = (self.hs_chars[self.hs_slot] + 1) % 26
+            self.play_tone("c:d=32,o=5,b=240:e")
+        elif act == "DOWN" || act == "BTN_LEFT"
+            self.hs_chars[self.hs_slot] = (self.hs_chars[self.hs_slot] + 25) % 26
+            self.play_tone("c:d=32,o=5,b=240:c")
+        elif act == "LEFT"
+            self.hs_slot = (self.hs_slot + 2) % 3
+        elif act == "RIGHT"
+            self.hs_slot = (self.hs_slot + 1) % 3
+        elif act == "A"
+            self.hs_save()
+        elif act == "BTN_MID"
+            if self.hs_slot < 2
+                self.hs_slot += 1
+            else
+                self.hs_save()
+            end
+        end
+    end
+
+    def hs_draw()
+        text(2, 6, "NEW HI " + str(self.hs_score), 0xFACC15)
+        var blink = ((self.tick / 10) % 2) == 0
+        for i : 0..2
+            var x = 14 + i * 9
+            var ch = self.hs_alpha[self.hs_chars[i]]
+            var col = (i == self.hs_slot) ? 0x38BDF8 : 0xFFFFFF
+            text(x, 13, ch, col)
+            if i == self.hs_slot && blink
+                rect_fill(x, 15, 4, 1, 0x38BDF8)
+            end
+        end
     end
 
     def setup()
@@ -144,7 +235,12 @@ class AwtrixArcade
             try rotation.pause() except .. end
         end
         if act == "MENU"
+            self.hs_active = false
             self.mode = -1
+            return
+        end
+        if self.hs_active
+            self.hs_input(act)
             return
         end
 
@@ -246,6 +342,7 @@ class AwtrixArcade
         else
             self.play_tone("fail:d=4,o=4,b=180:c")
             self.simon_phase = 3
+            self.hs_check(0, self.simon_seq.size() - 1)
         end
     end
 
@@ -334,6 +431,7 @@ class AwtrixArcade
         if self.tet_collides(self.tet_px, self.tet_py, self.tet_cells)
             self.tet_over = true
             self.play_tone("over:d=4,o=4,b=160:g,c")
+            self.hs_check(1, self.tet_lines)
         end
     end
 
@@ -576,6 +674,7 @@ class AwtrixArcade
             if self.snk_apples.size() == 0
                 self.snk_state = 1
                 self.play_tone("win:d=8,o=5,b=220:c,e,g,c6")
+                self.hs_check(2, self.snk_lvl + 1)
             else
                 self.play_tone("eat:d=16,o=5,b=240:g")
             end
@@ -648,6 +747,7 @@ class AwtrixArcade
         if exact == 4
             self.mm_state = 1
             self.play_tone("win:d=8,o=5,b=200:c,e,g,c6")
+            self.hs_check(3, self.mm_guesses.size())
         elif self.mm_guesses.size() >= 8
             self.mm_state = 2
             self.play_tone("lose:d=4,o=4,b=160:g,c")
@@ -764,6 +864,7 @@ class AwtrixArcade
         if self.lp_cur == self.lp_target
             self.lp_won = true
             self.play_tone("open:d=8,o=5,b=220:e,g,b,e6")
+            self.hs_check(4, self.lp_moves)
         else
             self.play_tone("tick:d=32,o=5,b=240:c")
         end
@@ -830,14 +931,19 @@ class AwtrixArcade
             self.on_action("MENU")
         end
         clear()
-        if self.mode == -1
+        if self.hs_active
+            self.hs_draw()
+        elif self.mode == -1
             var names = ["SIMON", "TETRIS", "SNAKE", "MASTER", "LOCK"]
             var cols = [0x22C55E, 0x06B6D4, 0xEF4444, 0xD946EF, 0xFACC15]
-            rect_fill(3, 3, 6, 6, cols[self.menu_idx])
-            text(12, 8, names[self.menu_idx], 0xFFFFFF)
+            rect_fill(3, 1, 6, 6, cols[self.menu_idx])
+            text(12, 6, names[self.menu_idx], 0xFFFFFF)
+            var hs = self.hs_list[self.menu_idx]
+            var hs_str = hs["score"] > 0 ? ("HI " + hs["name"] + " " + str(hs["score"])) : "HI ---"
+            text(12, 12, hs_str, 0xFACC15)
             for i : 0..4
                 var c = (i == self.menu_idx) ? cols[i] : 0x334155
-                rect_fill(12 + i * 7, 13, 5, 2, c)
+                rect_fill(12 + i * 7, 14, 5, 2, c)
             end
         elif self.mode == 0
             self.simon_update()
