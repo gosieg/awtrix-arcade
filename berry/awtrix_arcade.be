@@ -11,6 +11,8 @@ class AwtrixArcade
     var btn_l
     var btn_r
     var btn_m_at
+    var last_input_at
+    var rot_paused
 
     var mm_colors
     var tetro_colors
@@ -79,6 +81,8 @@ class AwtrixArcade
         self.btn_l = false
         self.btn_r = false
         self.btn_m_at = 0
+        self.last_input_at = now_ms()
+        self.rot_paused = false
 
         self.mm_colors = [0xEF4444, 0x22C55E, 0x3B82F6, 0xEAB308, 0x06B6D4, 0xD946EF]
         self.tetro_colors = [0x06B6D4, 0xEAB308, 0xA855F7, 0x22C55E, 0xEF4444, 0x3B82F6, 0xF97316]
@@ -128,7 +132,17 @@ class AwtrixArcade
         end
     end
 
+    def on_show()
+        self.last_input_at = now_ms()
+        self.rot_paused = false
+    end
+
     def on_action(act)
+        self.last_input_at = now_ms()
+        if !self.rot_paused
+            self.rot_paused = true
+            try rotation.pause() except .. end
+        end
         if act == "MENU"
             self.mode = -1
             return
@@ -798,8 +812,21 @@ class AwtrixArcade
     # =========================================================================
     def draw()
         self.tick += 1
+        if (now_ms() - self.last_input_at) >= 120000
+            self.mode = -1
+            self.last_input_at = now_ms()
+            self.rot_paused = false
+            try
+                rotation.resume()
+                rotation.next()
+            except ..
+            end
+            return
+        end
         if self.mode != -1 && self.btn_m_at > 0 && (now_ms() - self.btn_m_at) >= 1200
             self.btn_m_at = 0
+        self.last_input_at = now_ms()
+        self.rot_paused = false
             self.on_action("MENU")
         end
         clear()
