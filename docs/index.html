@@ -1,0 +1,669 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AWTRIX 52×16 Puzzle Arcade — Interactive Preview</title>
+  <style>
+    :root {
+      --bg: #0b0f17;
+      --card: #131926;
+      --border: #242e42;
+      --fg: #f1f5f9;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --accent-fg: #082f49;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 24px 16px;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--fg);
+      display: flex;
+      justify-content: center;
+    }
+    .wrap {
+      width: 100%;
+      max-width: 780px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    h1 {
+      margin: 0;
+      font-size: 20px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+    }
+    .sub {
+      margin: 2px 0 0;
+      font-size: 13px;
+      color: var(--muted);
+    }
+    .row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+    button {
+      cursor: pointer;
+      border: 1px solid var(--border);
+      background: var(--card);
+      color: var(--fg);
+      border-radius: 8px;
+      padding: 6px 12px;
+      font-size: 13px;
+      font-weight: 500;
+      transition: border-color 0.15s, transform 0.08s, background 0.15s;
+      user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+    button:hover { border-color: var(--accent); }
+    button:active { transform: scale(0.95); }
+    button.active {
+      background: var(--accent);
+      color: var(--accent-fg);
+      border-color: var(--accent);
+      font-weight: 600;
+    }
+    .bezel {
+      background: #06080c;
+      border: 2px solid var(--border);
+      border-radius: 16px;
+      padding: 14px;
+      box-shadow: 0 18px 40px rgba(0, 0, 0, 0.55);
+    }
+    canvas {
+      width: 100%;
+      display: block;
+      border-radius: 6px;
+      aspect-ratio: 52 / 16;
+    }
+    .status-bar {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 13px;
+      color: var(--muted);
+    }
+    .status-bar strong { color: var(--fg); font-weight: 600; }
+    .controls-panel {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 16px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 20px;
+    }
+    .dpad {
+      display: grid;
+      grid-template-columns: repeat(3, 38px);
+      gap: 5px;
+    }
+    .dpad button {
+      height: 36px;
+      padding: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .dpad .center {
+      height: 36px;
+      border-radius: 8px;
+      background: rgba(255,255,255,0.03);
+      border: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--muted);
+      font-size: 12px;
+    }
+    .ab-group {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .btn-round {
+      width: 48px;
+      height: 48px;
+      border-radius: 999px;
+      font-weight: 700;
+      font-size: 14px;
+    }
+    .btn-a {
+      background: var(--accent);
+      color: var(--accent-fg);
+      border-color: var(--accent);
+      margin-top: -10px;
+    }
+    .clock-btns {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+    }
+    .clock-btns-label {
+      font-size: 11px;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+    }
+    .legend {
+      font-size: 12px;
+      color: var(--muted);
+      text-align: center;
+      line-height: 1.5;
+    }
+    code {
+      background: rgba(255,255,255,0.07);
+      padding: 2px 6px;
+      border-radius: 4px;
+      color: var(--fg);
+      font-size: 12px;
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div>
+        <h1>AWTRIX 52×16 Puzzle Arcade</h1>
+        <p class="sub">Interactive preview of the 5-in-1 AWTRIX NG Berry script (Simon, Sideways Tetris, Puzzle Snake, Mastermind, Binary Lockpick)</p>
+      </div>
+      <div class="row">
+        <button id="soundBtn">Sound: Off</button>
+        <button id="menuBtn">Menu</button>
+        <button id="resetBtn">Reset</button>
+      </div>
+    </header>
+
+    <div class="row" id="tabs">
+      <button data-mode="-1" class="tab active">Launcher</button>
+      <button data-mode="0" class="tab">Simon</button>
+      <button data-mode="1" class="tab">Sideways Tetris</button>
+      <button data-mode="2" class="tab">Puzzle Snake</button>
+      <button data-mode="3" class="tab">Mastermind</button>
+      <button data-mode="4" class="tab">Binary Lockpick</button>
+    </div>
+
+    <div class="bezel">
+      <canvas id="matrix"></canvas>
+    </div>
+
+    <div class="status-bar">
+      <strong id="statusText">Launcher: Pick a game with Left/Right and press A (or O)</strong>
+      <span id="hintText">Arrows: navigate • Space/Enter: A • Esc/B: B • M: Menu</span>
+    </div>
+
+    <div class="controls-panel">
+      <!-- D-Pad -->
+      <div class="dpad">
+        <div></div>
+        <button data-act="UP" aria-label="Up">&#9650;</button>
+        <div></div>
+        <button data-act="LEFT" aria-label="Left">&#9664;</button>
+        <div class="center">+</div>
+        <button data-act="RIGHT" aria-label="Right">&#9654;</button>
+        <div></div>
+        <button data-act="DOWN" aria-label="Down">&#9660;</button>
+        <div></div>
+      </div>
+
+      <!-- Clock Top-3 Buttons -->
+      <div class="clock-btns">
+        <span class="clock-btns-label">Clock Top 3 Buttons</span>
+        <div class="row">
+          <button data-act="BTN_LEFT">&lt;</button>
+          <button data-act="BTN_MID">O</button>
+          <button data-act="BTN_RIGHT">&gt;</button>
+        </div>
+        <span class="legend"><code>Arrows</code> / <code>Space</code>=A / <code>Esc</code>=B / <code>M</code>=Menu</span>
+      </div>
+
+      <!-- A / B -->
+      <div class="ab-group">
+        <button data-act="B" class="btn-round">B</button>
+        <button data-act="A" class="btn-round btn-a">A</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // =========================================================================
+    // 52x16 LED Matrix Engine & 3x5 Pixel Font (baseline-aligned like AWTRIX NG)
+    // =========================================================================
+    const W = 52, H = 16;
+    const canvas = document.getElementById('matrix');
+    const ctx = canvas.getContext('2d');
+    const fb = Array.from({ length: H }, () => Array(W).fill('#0c0f16'));
+
+    const FONT = {
+      '0':[0b111,0b101,0b101,0b101,0b111],'1':[0b010,0b110,0b010,0b010,0b111],
+      '2':[0b111,0b001,0b111,0b100,0b111],'3':[0b111,0b001,0b111,0b001,0b111],
+      '4':[0b101,0b101,0b111,0b001,0b001],'5':[0b111,0b100,0b111,0b001,0b111],
+      '6':[0b111,0b100,0b111,0b101,0b111],'7':[0b111,0b001,0b001,0b010,0b010],
+      '8':[0b111,0b101,0b111,0b101,0b111],'9':[0b111,0b101,0b111,0b001,0b111],
+      'A':[0b010,0b101,0b111,0b101,0b101],'B':[0b110,0b101,0b110,0b101,0b110],
+      'C':[0b111,0b100,0b100,0b100,0b111],'D':[0b110,0b101,0b101,0b101,0b110],
+      'E':[0b111,0b100,0b110,0b100,0b111],'G':[0b111,0b100,0b101,0b101,0b111],
+      'I':[0b111,0b010,0b010,0b010,0b111],'K':[0b101,0b101,0b110,0b101,0b101],
+      'L':[0b100,0b100,0b100,0b100,0b111],'M':[0b101,0b111,0b111,0b101,0b101],
+      'N':[0b111,0b101,0b101,0b101,0b101],'O':[0b111,0b101,0b101,0b101,0b111],
+      'P':[0b111,0b101,0b111,0b100,0b100],'R':[0b110,0b101,0b110,0b101,0b101],
+      'S':[0b111,0b100,0b111,0b001,0b111],'T':[0b111,0b010,0b010,0b010,0b010],
+      'U':[0b101,0b101,0b101,0b101,0b111],'V':[0b101,0b101,0b101,0b101,0b010],
+      'W':[0b101,0b101,0b111,0b111,0b101],'X':[0b101,0b101,0b010,0b101,0b101],
+      ' ':[0b000,0b000,0b000,0b000,0b000]
+    };
+
+    function clear(col = '#0c0f16') {
+      for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) fb[y][x] = col;
+    }
+    function pixel(x, y, col) {
+      if (x >= 0 && x < W && y >= 0 && y < H) fb[y][x] = col;
+    }
+    function rect_fill(x, y, w, h, col) {
+      for (let py = y; py < y + h; py++)
+        for (let px = x; px < x + w; px++) pixel(px, py, col);
+    }
+    function text(x, y_base, str, col) {
+      const top = y_base - 4;
+      let cx = x;
+      for (const ch of String(str).toUpperCase()) {
+        const g = FONT[ch] || FONT[' '];
+        for (let r = 0; r < 5; r++)
+          for (let c = 0; c < 3; c++)
+            if (g[r] & (1 << (2 - c))) pixel(cx + c, top + r, col);
+        cx += 4;
+      }
+    }
+
+    function renderMatrix() {
+      const rect = canvas.getBoundingClientRect();
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const cw = Math.max(520, Math.round(rect.width * dpr));
+      const ch = Math.round((cw * H) / W);
+      if (canvas.width !== cw || canvas.height !== ch) { canvas.width = cw; canvas.height = ch; }
+      ctx.fillStyle = '#06080c';
+      ctx.fillRect(0, 0, cw, ch);
+      const cell = cw / W, gap = Math.max(1.2, cell * 0.14), sz = cell - gap, rad = Math.max(1.2, sz * 0.18);
+      for (let y = 0; y < H; y++) {
+        for (let x = 0; x < W; x++) {
+          const col = fb[y][x];
+          const lit = !['#0c0f16','#0a0c12','#10131c','#1a1f2e','#1e293b','#262b38','#334155'].includes(col);
+          ctx.save();
+          if (lit) { ctx.shadowColor = col; ctx.shadowBlur = cell * 0.35; }
+          ctx.fillStyle = col;
+          ctx.beginPath();
+          ctx.roundRect(x * cell + gap / 2, y * cell + gap / 2, sz, sz, rad);
+          ctx.fill();
+          ctx.restore();
+        }
+      }
+    }
+
+    // Sound
+    let soundOn = false, audioCtx = null;
+    function beep(f = 440, d = 0.08) {
+      if (!soundOn) return;
+      try {
+        if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+        o.type = 'square'; o.frequency.value = f;
+        g.gain.setValueAtTime(0.05, audioCtx.currentTime);
+        g.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + d);
+        o.connect(g); g.connect(audioCtx.destination); o.start(); o.stop(audioCtx.currentTime + d);
+      } catch (_) {}
+    }
+
+    // App State
+    let mode = -1, menuIdx = 0, tick = 0;
+    const MM_COLS = ['#ef4444','#22c55e','#3b82f6','#eab308','#06b6d4','#d946ef'];
+    const TET_COLS = ['#06b6d4','#eab308','#a855f7','#22c55e','#ef4444','#3b82f6','#f97316'];
+    const TET_SHAPES = [
+      [[0,0],[0,1],[0,2],[0,3]], [[0,0],[1,0],[0,1],[1,1]], [[0,0],[0,1],[0,2],[1,1]],
+      [[0,0],[0,1],[1,1],[1,2]], [[1,0],[1,1],[0,1],[0,2]], [[0,0],[0,1],[0,2],[1,0]], [[0,0],[0,1],[0,2],[1,2]]
+    ];
+
+    // 0: Simon
+    const simon = {
+      seq: [], idx: 0, phase: 0, lit: -1, timer: 0, showI: 0, showOn: false, m3: false,
+      freqs: [261.6, 329.6, 392.0, 523.2],
+      init() { this.seq=[]; this.idx=0; this.phase=0; this.lit=-1; this.timer=0; this.showI=0; this.showOn=false; this.m3=false; },
+      start(m3) { this.m3=m3; this.seq=[Math.floor(Math.random()*(m3?3:4))]; this.phase=1; this.showI=0; this.showOn=false; this.lit=-1; this.timer=10; },
+      input(a) {
+        if (this.phase === 0 || this.phase === 3) {
+          if (['BTN_LEFT','BTN_MID','BTN_RIGHT'].includes(a)) this.start(true);
+          else if (['A','UP','DOWN','LEFT','RIGHT'].includes(a)) this.start(false);
+          return;
+        }
+        if (this.phase !== 2) return;
+        const map = this.m3 ? {BTN_LEFT:0,BTN_MID:1,BTN_RIGHT:2} : {LEFT:0,UP:1,DOWN:2,RIGHT:3};
+        if (map[a] === undefined) return;
+        const p = map[a]; this.lit = p; this.timer = 8;
+        if (p === this.seq[this.idx]) {
+          beep(this.freqs[p], 0.12);
+          this.idx++;
+          if (this.idx >= this.seq.length) {
+            this.seq.push(Math.floor(Math.random()*(this.m3?3:4)));
+            this.phase=1; this.showI=0; this.showOn=false; this.timer=20;
+          }
+        } else { beep(130, 0.3); this.phase = 3; }
+      },
+      update() {
+        if (this.phase === 2 && this.lit !== -1 && --this.timer <= 0) this.lit = -1;
+        else if (this.phase === 1 && --this.timer <= 0) {
+          if (this.showOn) { this.lit=-1; this.showOn=false; this.showI++; this.timer=8; }
+          else if (this.showI >= this.seq.length) { this.lit=-1; this.phase=2; this.idx=0; }
+          else { this.lit=this.seq[this.showI]; this.showOn=true; beep(this.freqs[this.lit],0.18); this.timer=18; }
+        }
+      },
+      draw() {
+        const on=['#ef4444','#22c55e','#3b82f6','#eab308'], off=['#450a0a','#052e16','#172554','#422006'];
+        const n=this.m3?3:4, w=this.m3?14:10, st=this.m3?16:12;
+        for (let i=0;i<n;i++) rect_fill(3+i*st, 2, w, 12, this.lit===i?on[i]:off[i]);
+        if (this.phase===0) text(11,10,'SIMON','#ffffff');
+        else if (this.phase===3) text(6,10,'ROUND '+(this.seq.length-1),'#ffffff');
+        else if (this.phase===2) text(2,5,'R'+this.seq.length,'#94a3b8');
+      }
+    };
+
+    // 1: Sideways Tetris (40x16)
+    const tetris = {
+      board:[], px:0, py:0, cells:[], col:'', next:0, lines:0, over:false, timer:0,
+      init() {
+        this.board=Array.from({length:16},()=>Array(40).fill(0));
+        this.lines=0; this.over=false; this.timer=0; this.next=Math.floor(Math.random()*7); this.spawn();
+      },
+      spawn() {
+        const i=this.next; this.next=Math.floor(Math.random()*7);
+        this.col=TET_COLS[i]; this.cells=TET_SHAPES[i].map(c=>[...c]); this.px=38; this.py=6;
+        if (this.collides(this.px,this.py,this.cells)) { this.over=true; beep(160,0.25); }
+      },
+      collides(px,py,cells) {
+        return cells.some(([dx,dy])=>{
+          const x=px+dx,y=py+dy;
+          return x<0||y<0||y>=16||(x<40&&this.board[y][x]!==0);
+        });
+      },
+      rotate() {
+        const rot=this.cells.map(([dx,dy])=>[-dy,dx]);
+        const mx=Math.min(...rot.map(c=>c[0])), my=Math.min(...rot.map(c=>c[1]));
+        const norm=rot.map(([x,y])=>[x-mx,y-my]);
+        for (const dy of [0,-1,1,-2,2]) {
+          if (!this.collides(this.px,this.py+dy,norm)) { this.cells=norm; this.py+=dy; beep(500,0.03); return; }
+        }
+      },
+      lock() {
+        for (const [dx,dy] of this.cells) {
+          const x=this.px+dx,y=this.py+dy; if (x>=0&&x<40&&y>=0&&y<16) this.board[y][x]=this.col;
+        }
+        let cl=0;
+        for (let x=0;x<40;x++) {
+          if (this.board.every(r=>r[x]!==0)) {
+            cl++; this.lines++;
+            for (let y=0;y<16;y++) { for (let sx=x;sx<39;sx++) this.board[y][sx]=this.board[y][sx+1]; this.board[y][39]=0; }
+            x--;
+          }
+        }
+        if (cl>0) beep(760,0.14); else beep(240,0.04);
+        this.spawn();
+      },
+      input(a) {
+        if (this.over) { if (['A','B','BTN_MID'].includes(a)) this.init(); return; }
+        if ((a==='UP'||a==='BTN_LEFT')&&!this.collides(this.px,this.py-1,this.cells)) this.py--;
+        else if ((a==='DOWN'||a==='BTN_RIGHT')&&!this.collides(this.px,this.py+1,this.cells)) this.py++;
+        else if (a==='LEFT') { if (!this.collides(this.px-1,this.py,this.cells)) this.px--; else this.lock(); }
+        else if (['A','RIGHT','BTN_MID'].includes(a)) this.rotate();
+        else if (a==='B') { while(!this.collides(this.px-1,this.py,this.cells)) this.px--; this.lock(); }
+      },
+      update() {
+        if (this.over) return;
+        if (++this.timer >= Math.max(8, 26-this.lines)) {
+          this.timer=0;
+          if (!this.collides(this.px-1,this.py,this.cells)) this.px--; else this.lock();
+        }
+      },
+      draw() {
+        rect_fill(0,0,40,16,'#0a0c12');
+        for (let y=0;y<16;y++) for (let x=0;x<40;x++) if (this.board[y][x]) pixel(x,y,this.board[y][x]);
+        if (!this.over) for (const [dx,dy] of this.cells) pixel(this.px+dx,this.py+dy,this.col);
+        else text(8,10,'GAME OVER','#ef4444');
+        rect_fill(40,0,1,16,'#262b38');
+        for (const [dx,dy] of TET_SHAPES[this.next]) rect_fill(44+dx*2,1+dy*2,2,2,TET_COLS[this.next]);
+        text(42,14,String(this.lines),'#22c55e');
+      }
+    };
+
+    // 2: Snake (36x16)
+    const snake = {
+      lvl:0, body:[], dir:[1,0], ndir:[1,0], walls:[], apples:[], state:0, timer:0,
+      init(l=0) {
+        this.lvl=l%4; this.state=0; this.timer=0; this.walls=[];
+        if (this.lvl===0) {
+          this.body=[[4,7],[3,7],[2,7]]; this.dir=[1,0];
+          for(let y=0;y<=5;y++)this.walls.push([11,y]); for(let y=10;y<=15;y++)this.walls.push([11,y]);
+          for(let y=4;y<=11;y++)this.walls.push([23,y]); this.apples=[[6,2],[17,13],[29,3],[32,12]];
+        } else if (this.lvl===1) {
+          this.body=[[2,2],[1,2]]; this.dir=[1,0];
+          for(let y=0;y<=8;y++)this.walls.push([9,y]); for(let y=7;y<=15;y++)this.walls.push([18,y]);
+          for(let y=0;y<=9;y++)this.walls.push([27,y]); this.apples=[[4,13],[13,2],[22,13],[32,4],[33,13]];
+        } else if (this.lvl===2) {
+          this.body=[[18,8],[18,9],[18,10]]; this.dir=[0,-1];
+          for(let x=8;x<=15;x++){this.walls.push([x,4]);this.walls.push([x,11]);}
+          for(let x=20;x<=27;x++){this.walls.push([x,4]);this.walls.push([x,11]);}
+          this.apples=[[3,2],[32,2],[3,13],[32,13],[18,1]];
+        } else {
+          this.body=[[2,8],[1,8]]; this.dir=[1,0];
+          for(let y=0;y<=6;y++){this.walls.push([8,y]);this.walls.push([26,y]);}
+          for(let y=9;y<=15;y++){this.walls.push([8,y]);this.walls.push([26,y]);}
+          for(let y=3;y<=12;y++)this.walls.push([17,y]);
+          this.apples=[[4,2],[12,13],[21,2],[22,13],[32,4],[32,12]];
+        }
+        this.ndir=[...this.dir];
+      },
+      input(a) {
+        if (this.state===1&&(a==='A'||a==='B')) { this.init(this.lvl+1); return; }
+        if (this.state===2&&(a==='A'||a==='B')) { this.init(this.lvl); return; }
+        if (a==='B') { this.init(this.lvl); return; }
+        const d={UP:[0,-1],DOWN:[0,1],LEFT:[-1,0],RIGHT:[1,0]}[a];
+        if (d && this.state===0 && (d[0]!==-this.dir[0]||d[1]!==-this.dir[1])) this.ndir=d;
+      },
+      update() {
+        if (this.state!==0) return;
+        if (++this.timer < Math.max(6, 12-this.lvl*2)) return;
+        this.timer=0; this.dir=[...this.ndir];
+        const nx=this.body[0][0]+this.dir[0], ny=this.body[0][1]+this.dir[1];
+        if (nx<0||nx>=36||ny<0||ny>=16||this.walls.some(w=>w[0]===nx&&w[1]===ny)) { this.state=2; beep(140,0.2); return; }
+        const ai=this.apples.findIndex(a=>a[0]===nx&&a[1]===ny);
+        const chk=ai!==-1?this.body.length:this.body.length-1;
+        for (let i=0;i<chk;i++) if (this.body[i][0]===nx&&this.body[i][1]===ny) { this.state=2; beep(140,0.2); return; }
+        this.body.unshift([nx,ny]);
+        if (ai!==-1) {
+          this.apples.splice(ai,1);
+          if (!this.apples.length) { this.state=1; beep(880,0.2); } else beep(640,0.08);
+        } else this.body.pop();
+      },
+      draw() {
+        rect_fill(0,0,36,16,'#10131c');
+        for (const [wx,wy] of this.walls) pixel(wx,wy,'#475569');
+        const p=Math.floor(tick/12)%2===0;
+        for (const [ax,ay] of this.apples) pixel(ax,ay,p?'#ef4444':'#f97316');
+        for (let i=this.body.length-1;i>=0;i--) pixel(this.body[i][0],this.body[i][1],this.state===2?'#ef4444':(i===0?'#38bdf8':'#22c55e'));
+        rect_fill(36,0,1,16,'#262b38');
+        if (this.state===1) text(39,9,'WIN','#22c55e');
+        else if (this.state===2) text(39,9,'RIP','#ef4444');
+        else {
+          text(39,6,'L'+(this.lvl+1),'#94a3b8');
+          this.apples.forEach((_,i)=>rect_fill(38+(i%3)*4,10+Math.floor(i/3)*3,2,2,'#ef4444'));
+        }
+      }
+    };
+
+    // 3: Mastermind
+    const mm = {
+      secret:[], guesses:[], cur:[0,1,2,3], slot:0, state:0,
+      init() { this.secret=Array.from({length:4},()=>Math.floor(Math.random()*6)); this.guesses=[]; this.cur=[0,1,2,3]; this.slot=0; this.state=0; },
+      submit() {
+        let ex=0,pa=0; const sr=[],gr=[];
+        for(let i=0;i<4;i++){ if(this.cur[i]===this.secret[i])ex++; else{sr.push(this.secret[i]);gr.push(this.cur[i]);} }
+        for(const g of gr){ const idx=sr.indexOf(g); if(idx!==-1){pa++;sr.splice(idx,1);} }
+        this.guesses.push([[...this.cur],ex,pa]);
+        if(ex===4){this.state=1;beep(880,0.2);} else if(this.guesses.length>=8){this.state=2;beep(180,0.25);} else beep(520,0.06);
+      },
+      input(a) {
+        if(this.state!==0){if(['A','B','BTN_MID'].includes(a))this.init();return;}
+        if(a==='UP'){this.slot=(this.slot+3)%4;beep(320,0.03);}
+        else if(a==='DOWN'){this.slot=(this.slot+1)%4;beep(320,0.03);}
+        else if(a==='RIGHT'||a==='BTN_RIGHT'){this.cur[this.slot]=(this.cur[this.slot]+1)%6;beep(440,0.03);}
+        else if(a==='LEFT'||a==='BTN_LEFT'){this.cur[this.slot]=(this.cur[this.slot]+5)%6;beep(380,0.03);}
+        else if(a==='A')this.submit();
+        else if(a==='BTN_MID'){if(this.slot<3)this.slot++;else{this.slot=0;this.submit();}}
+      },
+      draw() {
+        rect_fill(17,0,1,16,'#262b38');
+        const bl=Math.floor(tick/12)%2===0;
+        for(let r=0;r<4;r++){
+          const y=2+r*3; rect_fill(4,y,2,2,MM_COLS[this.cur[r]]);
+          if(this.state===0&&r===this.slot&&bl){rect_fill(2,y,1,2,'#ffffff');rect_fill(7,y,1,2,'#ffffff');}
+        }
+        if(this.state===1)text(9,10,'OK','#4ade80');
+        else if(this.state===2){for(let r=0;r<4;r++)rect_fill(12,2+r*3,2,2,MM_COLS[this.secret[r]]);text(9,10,'X','#ef4444');}
+        else text(10,10,String(8-this.guesses.length),'#94a3b8');
+        for(let i=0;i<8;i++){
+          const gx=19+i*4;
+          if(i<this.guesses.length){
+            const [g,ex,pa]=this.guesses[i];
+            for(let r=0;r<4;r++){
+              const y=2+r*3; rect_fill(gx,y,2,2,MM_COLS[g[r]]);
+              rect_fill(gx+2,y,1,2,r<ex?'#ffffff':(r<ex+pa?'#f97316':'#1a1f2e'));
+            }
+            rect_fill(gx,14,3,1,'#334155');
+          } else {
+            for(let r=0;r<4;r++)rect_fill(gx,2+r*3,2,2,'#1a1f2e');
+            if(i===this.guesses.length&&this.state===0)rect_fill(gx,14,2,1,'#38bdf8');
+          }
+        }
+      }
+    };
+
+    // 4: Binary Lockpick
+    const lp = {
+      target:0, cur:0, moves:0, won:false,
+      init() {
+        this.target=1+Math.floor(Math.random()*254); let v=this.target;
+        const st=4+Math.floor(Math.random()*3);
+        for(let i=0;i<st;i++){const o=Math.floor(Math.random()*4);if(o===0)v=((v<<1)|(v>>7))&255;else if(o===1)v=((v>>1)|((v&1)<<7))&255;else if(o===2)v^=0x55;else v^=1;}
+        if(v===this.target)v^=1; this.cur=v; this.moves=0; this.won=false;
+      },
+      input(a) {
+        if(this.won){if(['A','B','BTN_MID'].includes(a))this.init();return;}
+        if(a==='B'){this.init();return;}
+        if(a==='LEFT'||a==='BTN_LEFT')this.cur=((this.cur<<1)|(this.cur>>7))&255;
+        else if(a==='RIGHT')this.cur=((this.cur>>1)|((this.cur&1)<<7))&255;
+        else if(a==='UP')this.cur=(this.cur^0x55)&255;
+        else if(a==='DOWN'||a==='BTN_MID')this.cur=(~this.cur)&255;
+        else if(a==='A'||a==='BTN_RIGHT')this.cur=(this.cur^1)&255;
+        else return;
+        this.moves++;
+        if(this.cur===this.target){this.won=true;beep(880,0.2);}else beep(420,0.05);
+      },
+      draw() {
+        let m=0;
+        for(let b=0;b<8;b++){
+          const bit=7-b, x=b*4, t=(this.target>>bit)&1, c=(this.cur>>bit)&1;
+          if(t===c)m++;
+          rect_fill(x,1,3,4,t?'#facc15':'#1e293b');
+          rect_fill(x,7,3,4,this.won?(c?'#22c55e':'#1e293b'):(c?'#38bdf8':'#1e293b'));
+          rect_fill(x,13,3,2,t===c?'#22c55e':'#ef4444');
+        }
+        rect_fill(32,0,1,16,'#262b38');
+        text(34,6,String(this.moves).padStart(2,'0'),this.won?'#22c55e':'#f8fafc');
+        const lc=this.won?'#22c55e':'#f59e0b';
+        if(this.won){rect_fill(46,0,3,1,lc);rect_fill(49,1,1,2,lc);}
+        else{rect_fill(45,1,5,1,lc);pixel(45,2,lc);pixel(49,2,lc);pixel(45,3,lc);pixel(49,3,lc);}
+        rect_fill(44,4,7,4,lc); rect_fill(47,5,1,2,'#0c0f16');
+        for(let i=0;i<8;i++)rect_fill(35+i*2,11,1,4,i<m?'#22c55e':'#1e293b');
+      }
+    };
+
+    const games = [simon, tetris, snake, mm, lp];
+    games.forEach(g => g.init());
+
+    const META = {
+      '-1': ['Launcher: Pick a game with Left/Right and press A (or O)', 'Arrows: navigate • Space/Enter: A • M: Menu'],
+      '0': ['Simon: Watch the pads light up and repeat the sequence!', '4-Pad: Arrows • 3-Button: < / O / >'],
+      '1': ['Sideways Tetris: Gravity flows Right → Left (40×16 well)', 'Up/Down: steer • A/O: rotate • Left: drop • B: slam'],
+      '2': ['Puzzle Snake: Auto-moving 36×16 maze — eat all apples!', 'D-Pad: steer • A/B: retry or next level'],
+      '3': ['Mastermind: Crack the 4-color code (White=exact, Orange=wrong spot)', 'Up/Down: slot • L/R: color • A: submit'],
+      '4': ['Binary Lockpick: Match your blue bits to the yellow target!', 'L/R: Rotate • Up: XOR 0x55 • Down/O: Invert • A/>: Flip bit 0']
+    };
+
+    function updateUI() {
+      document.querySelectorAll('.tab').forEach(b => b.classList.toggle('active', Number(b.dataset.mode) === mode));
+      const [s, h] = META[String(mode)];
+      document.getElementById('statusText').textContent = s;
+      document.getElementById('hintText').textContent = h;
+    }
+
+    function onAction(a) {
+      if (a === 'MENU') { mode = -1; updateUI(); return; }
+      if (mode === -1) {
+        if (['LEFT','UP','BTN_LEFT'].includes(a)) { menuIdx = (menuIdx + 4) % 5; beep(360, 0.04); }
+        else if (['RIGHT','DOWN','BTN_RIGHT'].includes(a)) { menuIdx = (menuIdx + 1) % 5; beep(420, 0.04); }
+        else if (a === 'A' || a === 'BTN_MID') { mode = menuIdx; games[mode].init(); beep(600, 0.08); updateUI(); }
+      } else {
+        games[mode].input(a);
+      }
+    }
+
+    document.querySelectorAll('.tab').forEach(b => b.addEventListener('click', () => {
+      mode = Number(b.dataset.mode);
+      if (mode >= 0) games[mode].init();
+      updateUI();
+    }));
+    document.getElementById('menuBtn').addEventListener('click', () => onAction('MENU'));
+    document.getElementById('resetBtn').addEventListener('click', () => { if (mode >= 0) games[mode].init(); });
+    document.getElementById('soundBtn').addEventListener('click', (e) => {
+      soundOn = !soundOn; e.target.textContent = `Sound: ${soundOn ? 'On' : 'Off'}`; if (soundOn) beep(660, 0.06);
+    });
+    document.querySelectorAll('[data-act]').forEach(b => b.addEventListener('click', () => onAction(b.dataset.act)));
+    window.addEventListener('keydown', (e) => {
+      const m = {ArrowUp:'UP',ArrowDown:'DOWN',ArrowLeft:'LEFT',ArrowRight:'RIGHT',' ':'A',Enter:'A',a:'A',A:'A',Escape:'B',Backspace:'B',b:'B',B:'B',m:'MENU',M:'MENU'};
+      if (m[e.key]) { e.preventDefault(); onAction(m[e.key]); }
+    });
+
+    function loop() {
+      tick++;
+      clear();
+      if (mode === -1) {
+        const names = ['SIMON','TETRIS','SNAKE','MASTER','LOCK'], cols = ['#22c55e','#06b6d4','#ef4444','#d946ef','#facc15'];
+        rect_fill(3, 3, 6, 6, cols[menuIdx]);
+        text(12, 8, names[menuIdx], '#ffffff');
+        for (let i = 0; i < 5; i++) rect_fill(12 + i * 7, 13, 5, 2, i === menuIdx ? cols[i] : '#334155');
+      } else {
+        if (games[mode].update) games[mode].update();
+        games[mode].draw();
+      }
+      renderMatrix();
+      requestAnimationFrame(loop);
+    }
+    updateUI();
+    loop();
+  </script>
+</body>
+</html>
