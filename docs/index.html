@@ -374,11 +374,17 @@
       },
       draw() {
         const on=['#ef4444','#22c55e','#3b82f6','#eab308'], off=['#450a0a','#052e16','#172554','#422006'];
-        const n=this.m3?3:4, w=this.m3?14:10, st=this.m3?16:12;
-        for (let i=0;i<n;i++) rect_fill(3+i*st, 2, w, 12, this.lit===i?on[i]:off[i]);
-        if (this.phase===0) text(11,10,'SIMON','#ffffff');
-        else if (this.phase===3) text(6,10,'ROUND '+(this.seq.length-1),'#ffffff');
-        else if (this.phase===2) text(2,5,'R'+this.seq.length,'#94a3b8');
+        if (this.m3) {
+          for (let i=0;i<3;i++) rect_fill(3+i*16, 2, 14, 12, this.lit===i?on[i]:off[i]);
+        } else {
+          rect_fill(4, 3, 12, 10, this.lit===0?on[0]:off[0]);
+          rect_fill(20, 0, 12, 7, this.lit===1?on[1]:off[1]);
+          rect_fill(20, 9, 12, 7, this.lit===2?on[2]:off[2]);
+          rect_fill(36, 3, 12, 10, this.lit===3?on[3]:off[3]);
+        }
+        if (this.phase===0) text(16,10,'SIMON','#ffffff');
+        else if (this.phase===3) text(10,10,'ROUND '+(this.seq.length-1),'#ffffff');
+        else if (this.phase===2) text(1,5,'R'+this.seq.length,'#94a3b8');
       }
     };
 

@@ -40,6 +40,7 @@ class AwtrixArcade
 
     # --- Tetris state (40x16 well) ---
     var tet_board
+    var tet_blocks    # flat list of [x, y, col] for fast rendering
     var tet_px
     var tet_py
     var tet_cells
@@ -288,10 +289,8 @@ class AwtrixArcade
         if self.mode == -1
             if act == "LEFT" || act == "UP" || act == "BTN_LEFT"
                 self.menu_idx = (self.menu_idx + 4) % 5
-                self.play_tone("m:d=32,o=5,b=240:c")
             elif act == "RIGHT" || act == "DOWN" || act == "BTN_RIGHT"
                 self.menu_idx = (self.menu_idx + 1) % 5
-                self.play_tone("m:d=32,o=5,b=240:e")
             elif act == "A" || act == "BTN_MID"
                 self.mode = self.menu_idx
                 if self.mode == 0 self.simon_init()
@@ -416,21 +415,24 @@ class AwtrixArcade
     def simon_draw()
         var on_cols = [0xEF4444, 0x22C55E, 0x3B82F6, 0xEAB308]
         var off_cols = [0x450A0A, 0x052E16, 0x172554, 0x422006]
-        var count = self.simon_3btn ? 3 : 4
-        var w = self.simon_3btn ? 14 : 10
-        var step = self.simon_3btn ? 16 : 12
-        var start_x = self.simon_3btn ? 3 : 3
-        for i : 0..count - 1
-            var x = start_x + i * step
-            var col = (self.simon_lit == i) ? on_cols[i] : off_cols[i]
-            rect_fill(x, 2, w, 12, col)
+        if self.simon_3btn
+            for i : 0..2
+                var col = (self.simon_lit == i) ? on_cols[i] : off_cols[i]
+                rect_fill(3 + i * 16, 2, 14, 12, col)
+            end
+        else
+            # Cross / D-Pad layout: 0=Left, 1=Up, 2=Down, 3=Right
+            rect_fill(4, 3, 12, 10, (self.simon_lit == 0) ? on_cols[0] : off_cols[0])
+            rect_fill(20, 0, 12, 7, (self.simon_lit == 1) ? on_cols[1] : off_cols[1])
+            rect_fill(20, 9, 12, 7, (self.simon_lit == 2) ? on_cols[2] : off_cols[2])
+            rect_fill(36, 3, 12, 10, (self.simon_lit == 3) ? on_cols[3] : off_cols[3])
         end
         if self.simon_phase == 0
-            text(11, 10, "SIMON", 0xFFFFFF)
+            text(16, 10, "SIMON", 0xFFFFFF)
         elif self.simon_phase == 3
-            text(6, 10, "ROUND " + str(self.simon_seq.size() - 1), 0xFFFFFF)
+            text(10, 10, "ROUND " + str(self.simon_seq.size() - 1), 0xFFFFFF)
         elif self.simon_phase == 2
-            text(2, 5, "R" + str(self.simon_seq.size()), 0x94A3B8)
+            text(1, 5, "R" + str(self.simon_seq.size()), 0x94A3B8)
         end
     end
 
@@ -455,11 +457,23 @@ class AwtrixArcade
             for x : 0..39 row.push(0) end
             self.tet_board.push(row)
         end
+        self.tet_blocks = []
         self.tet_lines = 0
         self.tet_over = false
         self.tet_timer = 0
         self.tet_next = self.rand_int(7)
         self.tet_spawn()
+    end
+
+    def tet_rebuild_blocks()
+        self.tet_blocks = []
+        for y : 0..15
+            var row = self.tet_board[y]
+            for x : 0..39
+                var c = row[x]
+                if c != 0 self.tet_blocks.push([x, y, c]) end
+            end
+        end
     end
 
     def tet_spawn()
@@ -537,6 +551,7 @@ class AwtrixArcade
             end
         end
         if cleared > 0 self.play_tone("line:d=8,o=5,b=220:c,e,g") end
+        self.tet_rebuild_blocks()
         self.tet_spawn()
     end
 
@@ -579,11 +594,8 @@ class AwtrixArcade
 
     def tet_draw()
         rect_fill(0, 0, 40, 16, 0x0A0C12)
-        for y : 0..15
-            for x : 0..39
-                var c = self.tet_board[y][x]
-                if c != 0 pixel(x, y, c) end
-            end
+        for b : self.tet_blocks
+            pixel(b[0], b[1], b[2])
         end
         if !self.tet_over
             for c : self.tet_cells
@@ -906,8 +918,6 @@ class AwtrixArcade
             self.lp_won = true
             self.play_tone("open:d=8,o=5,b=220:e,g,b,e6")
             self.hs_check(4, self.lp_moves)
-        else
-            self.play_tone("tick:d=32,o=5,b=240:c")
         end
     end
 
