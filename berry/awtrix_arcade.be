@@ -243,13 +243,13 @@ class AwtrixArcade
     end
 
     def exit_to_rotation()
-        self.exit_confirm = false
+        self.exit_confirm = 0
         self.mode = -1
         self.is_active = false
         self.rot_paused = false
         try
             rotation.resume()
-            rotation.next()
+            mqtt.publish("awtrixNG/arcade/exit", "1")
         except ..
         end
     end
@@ -975,14 +975,8 @@ class AwtrixArcade
     def draw()
         self.tick += 1
         if (now_ms() - self.last_input_at) >= 120000
-            self.mode = -1
             self.last_input_at = now_ms()
-            self.rot_paused = false
-            try
-                rotation.resume()
-                rotation.next()
-            except ..
-            end
+            self.exit_to_rotation()
             return
         end
         if self.mode != -1 && self.btn_m_at > 0 && (now_ms() - self.btn_m_at) >= 1200
