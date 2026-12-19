@@ -13,6 +13,8 @@ class AwtrixArcade
     var btn_m_at
     var last_input_at
     var rot_paused
+    var is_active
+    var exit_confirm
 
     var mm_colors
     var tetro_colors
@@ -92,6 +94,8 @@ class AwtrixArcade
         self.btn_m_at = 0
         self.last_input_at = now_ms()
         self.rot_paused = false
+        self.is_active = false
+        self.exit_confirm = false
 
         self.mm_colors = [0xEF4444, 0x22C55E, 0x3B82F6, 0xEAB308, 0x06B6D4, 0xD946EF]
         self.tetro_colors = [0x06B6D4, 0xEAB308, 0xA855F7, 0x22C55E, 0xEF4444, 0x3B82F6, 0xF97316]
@@ -210,29 +214,66 @@ class AwtrixArcade
         end
     end
 
-    def on_harmony(payload)
-        if payload == nil return end
-        var b = str(payload)
-        if b == "DirectionUp" || b == "Up" self.on_action("UP")
-        elif b == "DirectionDown" || b == "Down" self.on_action("DOWN")
-        elif b == "DirectionLeft" || b == "Left" self.on_action("LEFT")
-        elif b == "DirectionRight" || b == "Right" self.on_action("RIGHT")
-        elif b == "OK" || b == "Select" || b == "Play" self.on_action("A")
-        elif b == "Back" || b == "Return" || b == "Exit" self.on_action("B")
-        elif b == "Menu" || b == "Home" || b == "Info" || b == "Pause" self.on_action("MENU")
-        end
-    end
-
     def on_show()
+        self.is_active = true
+        self.exit_confirm = false
         self.last_input_at = now_ms()
         self.rot_paused = false
     end
 
+    def on_hide()
+        self.is_active = false
+        self.exit_confirm = false
+        self.rot_paused = false
+    end
+
+    def on_harmony(payload)
+        if payload == nil return end
+        var b = str(payload)
+        if b == "DirectionUp" || b == "Up" || b == "UP" self.on_action("UP")
+        elif b == "DirectionDown" || b == "Down" || b == "DOWN" self.on_action("DOWN")
+        elif b == "DirectionLeft" || b == "Left" || b == "LEFT" self.on_action("LEFT")
+        elif b == "DirectionRight" || b == "Right" || b == "RIGHT" self.on_action("RIGHT")
+        elif b == "OK" || b == "Select" || b == "Play" || b == "A" || b == "a" self.on_action("A")
+        elif b == "Back" || b == "Return" || b == "Exit" || b == "B" || b == "b" self.on_action("B")
+        elif b == "Menu" || b == "Home" || b == "Info" || b == "Pause" || b == "+" || b == "Plus" || b == "Start" self.on_action("MENU")
+        elif b == "-" || b == "Minus" || b == "MINUS" self.on_action("EXIT_PROMPT")
+        end
+    end
+
+    def exit_to_rotation()
+        self.exit_confirm = false
+        self.mode = -1
+        self.is_active = false
+        self.rot_paused = false
+        try
+            rotation.resume()
+            rotation.next()
+        except ..
+        end
+    end
+
     def on_action(act)
+        if !self.is_active return end
         self.last_input_at = now_ms()
         if !self.rot_paused
             self.rot_paused = true
             try rotation.pause() except .. end
+        end
+
+        if self.exit_confirm
+            if act == "A" || act == "BTN_MID"
+                self.exit_to_rotation()
+            elif act == "B" || act == "BTN_LEFT" || act == "BTN_RIGHT" || act == "EXIT_PROMPT" || act == "MENU"
+                self.exit_confirm = false
+            end
+            return
+        end
+
+        if act == "EXIT_PROMPT" || act == "-" || act == "Minus"
+            self.exit_confirm = true
+            self.play_tone("q:d=32,o=5,b=240:g")
+            return
         end
         if act == "MENU"
             self.hs_active = false
@@ -928,10 +969,15 @@ class AwtrixArcade
             self.btn_m_at = 0
         self.last_input_at = now_ms()
         self.rot_paused = false
+        self.is_active = false
+        self.exit_confirm = false
             self.on_action("MENU")
         end
         clear()
-        if self.hs_active
+        if self.exit_confirm
+            text(11, 6, "EXIT?", 0xFACC15)
+            text(6, 13, "A:YES B:NO", 0xFFFFFF)
+        elif self.hs_active
             self.hs_draw()
         elif self.mode == -1
             var names = ["SIMON", "TETRIS", "SNAKE", "MASTER", "LOCK"]
