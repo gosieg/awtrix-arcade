@@ -264,21 +264,31 @@ class AwtrixArcade
 
         if self.exit_confirm
             if act == "A" || act == "BTN_MID"
-                self.exit_to_rotation()
+                if self.exit_confirm == 2
+                    self.exit_confirm = 0
+                    self.mode = -1
+                else
+                    self.exit_to_rotation()
+                end
             elif act == "B" || act == "BTN_LEFT" || act == "BTN_RIGHT" || act == "EXIT_PROMPT" || act == "MENU"
-                self.exit_confirm = false
+                self.exit_confirm = 0
             end
             return
         end
 
         if act == "EXIT_PROMPT" || act == "-" || act == "Minus"
-            self.exit_confirm = true
+            self.exit_confirm = 1
             self.play_tone("q:d=32,o=5,b=240:g")
             return
         end
         if act == "MENU"
-            self.hs_active = false
-            self.mode = -1
+            if self.mode != -1
+                self.exit_confirm = 2
+                self.play_tone("q:d=32,o=5,b=240:g")
+            else
+                self.exit_confirm = 1
+                self.play_tone("q:d=32,o=5,b=240:g")
+            end
             return
         end
         if self.hs_active
@@ -984,8 +994,8 @@ class AwtrixArcade
             self.on_action("MENU")
         end
         clear()
-        if self.exit_confirm
-            text(11, 6, "EXIT?", 0xFACC15)
+        if self.exit_confirm != 0 && self.exit_confirm != false
+            text(11, 6, self.exit_confirm == 2 ? "MENU?" : "EXIT?", 0xFACC15)
             text(6, 13, "A:YES B:NO", 0xFFFFFF)
         elif self.hs_active
             self.hs_draw()
