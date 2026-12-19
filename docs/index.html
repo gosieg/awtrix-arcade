@@ -388,22 +388,22 @@
       }
     };
 
-    // 1: Sideways Tetris (40x16)
+    // 1: Sideways Tetris (20x16)
     const tetris = {
       board:[], px:0, py:0, cells:[], col:'', next:0, lines:0, over:false, timer:0,
       init() {
-        this.board=Array.from({length:16},()=>Array(40).fill(0));
+        this.board=Array.from({length:16},()=>Array(20).fill(0));
         this.lines=0; this.over=false; this.timer=0; this.next=Math.floor(Math.random()*7); this.spawn();
       },
       spawn() {
         const i=this.next; this.next=Math.floor(Math.random()*7);
-        this.col=TET_COLS[i]; this.cells=TET_SHAPES[i].map(c=>[...c]); this.px=38; this.py=6;
+        this.col=TET_COLS[i]; this.cells=TET_SHAPES[i].map(c=>[...c]); this.px=18; this.py=6;
         if (this.collides(this.px,this.py,this.cells)) { this.over=true; beep(160,0.25); }
       },
       collides(px,py,cells) {
         return cells.some(([dx,dy])=>{
           const x=px+dx,y=py+dy;
-          return x<0||y<0||y>=16||(x<40&&this.board[y][x]!==0);
+          return x<0||y<0||y>=16||(x<20&&this.board[y][x]!==0);
         });
       },
       rotate() {
@@ -416,13 +416,13 @@
       },
       lock() {
         for (const [dx,dy] of this.cells) {
-          const x=this.px+dx,y=this.py+dy; if (x>=0&&x<40&&y>=0&&y<16) this.board[y][x]=this.col;
+          const x=this.px+dx,y=this.py+dy; if (x>=0&&x<20&&y>=0&&y<16) this.board[y][x]=this.col;
         }
         let cl=0;
-        for (let x=0;x<40;x++) {
+        for (let x=0;x<20;x++) {
           if (this.board.every(r=>r[x]!==0)) {
             cl++; this.lines++;
-            for (let y=0;y<16;y++) { for (let sx=x;sx<39;sx++) this.board[y][sx]=this.board[y][sx+1]; this.board[y][39]=0; }
+            for (let y=0;y<16;y++) { for (let sx=x;sx<19;sx++) this.board[y][sx]=this.board[y][sx+1]; this.board[y][19]=0; }
             x--;
           }
         }
@@ -445,13 +445,13 @@
         }
       },
       draw() {
-        rect_fill(0,0,40,16,'#0a0c12');
-        for (let y=0;y<16;y++) for (let x=0;x<40;x++) if (this.board[y][x]) pixel(x,y,this.board[y][x]);
+        rect_fill(0,0,20,16,'#0a0c12');
+        for (let y=0;y<16;y++) for (let x=0;x<20;x++) if (this.board[y][x]) pixel(x,y,this.board[y][x]);
         if (!this.over) for (const [dx,dy] of this.cells) pixel(this.px+dx,this.py+dy,this.col);
-        else text(8,10,'GAME OVER','#ef4444');
-        rect_fill(40,0,1,16,'#262b38');
-        for (const [dx,dy] of TET_SHAPES[this.next]) rect_fill(44+dx*2,1+dy*2,2,2,TET_COLS[this.next]);
-        text(42,14,String(this.lines),'#22c55e');
+        else text(2,10,'OVER','#ef4444');
+        rect_fill(20,0,1,16,'#262b38');
+        for (const [dx,dy] of TET_SHAPES[this.next]) rect_fill(24+dx*2,2+dy*2,2,2,TET_COLS[this.next]);
+        text(36,10,String(this.lines),'#22c55e');
       }
     };
 

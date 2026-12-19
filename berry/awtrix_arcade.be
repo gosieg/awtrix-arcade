@@ -447,7 +447,7 @@ class AwtrixArcade
     end
 
     # =========================================================================
-    # Game 1: Sideways Tetris (40x16 Well, Gravity Right -> Left)
+    # Game 1: Sideways Tetris (20x16 Well, Gravity Right -> Left)
     # =========================================================================
     def tet_shape(idx)
         if idx == 0 return [[0,0],[0,1],[0,2],[0,3]]
@@ -464,7 +464,7 @@ class AwtrixArcade
         self.tet_board = []
         for y : 0..15
             var row = []
-            for x : 0..39 row.push(0) end
+            for x : 0..19 row.push(0) end
             self.tet_board.push(row)
         end
         self.tet_blocks = []
@@ -479,7 +479,7 @@ class AwtrixArcade
         self.tet_blocks = []
         for y : 0..15
             var row = self.tet_board[y]
-            for x : 0..39
+            for x : 0..19
                 var c = row[x]
                 if c != 0 self.tet_blocks.push([x, y, c]) end
             end
@@ -491,7 +491,7 @@ class AwtrixArcade
         self.tet_next = self.rand_int(7)
         self.tet_col = self.tetro_colors[idx]
         self.tet_cells = self.tet_shape(idx)
-        self.tet_px = 38
+        self.tet_px = 18
         self.tet_py = 6
         if self.tet_collides(self.tet_px, self.tet_py, self.tet_cells)
             self.tet_over = true
@@ -505,7 +505,7 @@ class AwtrixArcade
             var x = px + c[0]
             var y = py + c[1]
             if x < 0 || y < 0 || y >= 16 return true end
-            if x < 40 && self.tet_board[y][x] != 0 return true end
+            if x < 20 && self.tet_board[y][x] != 0 return true end
         end
         return false
     end
@@ -536,13 +536,13 @@ class AwtrixArcade
         for c : self.tet_cells
             var x = self.tet_px + c[0]
             var y = self.tet_py + c[1]
-            if x >= 0 && x < 40 && y >= 0 && y < 16
+            if x >= 0 && x < 20 && y >= 0 && y < 16
                 self.tet_board[y][x] = self.tet_col
             end
         end
         var x = 0
         var cleared = 0
-        while x < 40
+        while x < 20
             var full = true
             for y : 0..15
                 if self.tet_board[y][x] == 0 full = false end
@@ -551,10 +551,10 @@ class AwtrixArcade
                 cleared += 1
                 self.tet_lines += 1
                 for y : 0..15
-                    for sx : x..38
+                    for sx : x..18
                         self.tet_board[y][sx] = self.tet_board[y][sx + 1]
                     end
-                    self.tet_board[y][39] = 0
+                    self.tet_board[y][19] = 0
                 end
             else
                 x += 1
@@ -603,7 +603,7 @@ class AwtrixArcade
     end
 
     def tet_draw()
-        rect_fill(0, 0, 40, 16, 0x0A0C12)
+        rect_fill(0, 0, 20, 16, 0x0A0C12)
         for b : self.tet_blocks
             pixel(b[0], b[1], b[2])
         end
@@ -612,14 +612,14 @@ class AwtrixArcade
                 pixel(self.tet_px + c[0], self.tet_py + c[1], self.tet_col)
             end
         else
-            text(8, 10, "GAME OVER", 0xEF4444)
+            text(2, 10, "OVER", 0xEF4444)
         end
-        rect_fill(40, 0, 1, 16, 0x262B38)
+        rect_fill(20, 0, 1, 16, 0x262B38)
         var nc = self.tetro_colors[self.tet_next]
         for c : self.tet_shape(self.tet_next)
-            rect_fill(44 + c[0] * 2, 1 + c[1] * 2, 2, 2, nc)
+            rect_fill(24 + c[0] * 2, 2 + c[1] * 2, 2, 2, nc)
         end
-        text(42, 14, str(self.tet_lines), 0x22C55E)
+        text(36, 10, str(self.tet_lines), 0x22C55E)
     end
 
     # =========================================================================
